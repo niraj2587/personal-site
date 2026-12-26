@@ -4,111 +4,189 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/judgement/icon.png">
+<link rel="apple-touch-icon" href="/judgement/icon.png">
 <title>Judgement scorekeeper</title>
 <style>
+  /* Same look as the iPhone app: green felt header, grouped lists, one main button at the bottom. */
   :root {
     color-scheme: light dark;
-    --bg: #eef1ee; --panel: #ffffff; --ink: #16201c; --soft: #5b6963; --line: #d3dad5;
-    --accent: #0b6b4f; --on-accent: #ffffff; --tint: #dcebe4; --red: #c22a2a; --good: #0b6b4f; --bad: #b03434;
+    --bg: #f2f2f7; --bg0: rgb(242 242 247 / 0); --bar: rgb(242 242 247 / .8);
+    --panel: #fff; --ink: #000; --soft: #6a6a70; --line: #e2e2e6; --fill: #eeeef0; --glass: rgb(255 255 255 / .85);
+    --accent: #0b6b4f; --on-accent: #fff; --red: #d70015; --crown: #e08600; --shadow: 0 1px 8px rgb(0 0 0 / .1);
+    --felt: linear-gradient(135deg, #0f7859, #054533); --round: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #101613; --panel: #19211d; --ink: #e9efeb; --soft: #9daca5; --line: #303b36;
-      --accent: #57c79f; --on-accent: #0a1a14; --tint: #1f3a30; --red: #ff7b72; --good: #57c79f; --bad: #ff8f87;
+      --bg: #000; --bg0: rgb(0 0 0 / 0); --bar: rgb(0 0 0 / .75);
+      --panel: #1c1c1e; --ink: #fff; --soft: #a1a1a8; --line: #38383a; --fill: #333336; --glass: rgb(44 44 46 / .9);
+      --accent: #57c79f; --on-accent: #000; --red: #ff6961; --crown: #ff9f0a; --shadow: 0 0 0 1px rgb(255 255 255 / .1);
     }
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--bg); color: var(--ink);
-    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 17px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
-  main { max-width: 620px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
-  h1 { font-size: 1.5rem; line-height: 1.2; margin: 8px 0 4px; }
-  h2 { font-size: 1.05rem; margin: 28px 0 10px; }
-  p { margin: 0 0 12px; }
-  .soft { color: var(--soft); font-size: .9rem; }
+  main { max-width: 652px; margin: 0 auto; padding: 0 16px calc(140px + env(safe-area-inset-bottom)); }
+  h1, h2, p { margin: 0; }
+  h2 { font-size: 1rem; font-weight: 600; color: var(--soft); margin: 26px 16px 8px; }
+  .foot { font-size: .82rem; color: var(--soft); margin: 8px 16px 0; }
+  .sub { display: block; font-size: .85rem; font-weight: 400; color: var(--soft); }
   button, input, select { font: inherit; color: inherit; }
-  button { cursor: pointer; touch-action: manipulation; }
-  button:disabled { cursor: not-allowed; opacity: .35; }
+  button { cursor: pointer; touch-action: manipulation; border: 0; background: none; padding: 0; }
+  button:disabled { cursor: not-allowed; }
+  button:active:not(:disabled) { opacity: .65; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  svg { width: 1em; height: 1em; fill: currentColor; flex: none; }
+  .line { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
-  .btn { min-height: 46px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-weight: 600; }
-  .btn.main { width: 100%; background: var(--accent); border-color: var(--accent); color: var(--on-accent); min-height: 52px; }
-  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  /* Top bar and bottom button */
+  .bar { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+    margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: var(--bar);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+  .bar h1 { grid-column: 2; font-size: 1rem; font-weight: 650; text-align: center; }
+  .bar button { grid-row: 1; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--glass); box-shadow: var(--shadow); font-weight: 500; white-space: nowrap; }
+  .bar .left { grid-column: 1; justify-self: start; } .bar .right { grid-column: 3; justify-self: end; }
+  .bar .icon { width: 44px; padding: 0; display: grid; place-items: center; font-size: 1.3rem; }
+  .large { font-size: 2.1rem; font-weight: 750; line-height: 1.2; letter-spacing: -.01em; padding-top: 12px; }
+  .dock { position: fixed; z-index: 2; inset: auto 0 0; padding: 22px 20px calc(16px + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 10px;
+    background: linear-gradient(var(--bg0), var(--bg) 45%); pointer-events: none; }
+  .dock > * { pointer-events: auto; }
+  .status { padding: 7px 14px; border-radius: 20px; background: var(--glass); box-shadow: var(--shadow); font-size: .9rem; font-weight: 600; text-align: center; }
+  .main { width: 100%; max-width: 560px; min-height: 54px; border-radius: 27px; background: var(--accent); color: var(--on-accent); font-weight: 650; }
+  .main:disabled { background: var(--glass); color: var(--soft); box-shadow: var(--shadow); }
+
+  /* Lists */
+  .panel { background: var(--panel); border-radius: 26px; overflow: hidden; padding: 0 18px; }
+  .panel > * + * { border-top: 1px solid var(--line); }
+  .item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 9px 0; text-align: left; }
+  .item > .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .name { font-weight: 600; }
+  .action { color: var(--accent); font-weight: 550; }
+  .action svg { font-size: 1.35rem; }
+  .badge { flex: none; display: inline-grid; place-items: center; width: var(--s, 34px); height: var(--s, 34px); border-radius: 50%; color: #fff;
+    font: 700 calc(var(--s, 34px) * .45)/1 var(--round); background: linear-gradient(rgb(255 255 255 / .2), rgb(255 255 255 / 0)) var(--c); }
+  .num { font-family: var(--round); font-variant-numeric: tabular-nums; }
 
   /* Setup */
-  .player { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-  .player input { flex: 1; min-width: 0; min-height: 46px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
-  .player .deal { white-space: nowrap; padding: 10px 12px; }
-  .deal[aria-pressed=true] { background: var(--tint); border-color: var(--accent); }
-  .setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; }
-  .setting + .setting { border-top: 1px solid var(--line); }
-  .setting > div:first-child, .setting > span:first-child { min-width: 0; }
-  .setting select { min-height: 44px; max-width: 50%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-  .setting input { width: 24px; height: 24px; flex: none; accent-color: var(--accent); }
-  .step { display: flex; align-items: center; gap: 6px; flex: none; }
-  .step button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: none; font-size: 1.3rem; line-height: 1; }
-  .step b { min-width: 34px; text-align: center; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+  .item input[type=text] { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; outline: 0; background: none; }
+  .item:has(input[type=text]:focus) { box-shadow: 0 2px 0 -1px var(--accent); }
+  ::placeholder { color: var(--soft); opacity: 1; }
+  .remove, .grip { flex: none; width: 40px; height: 44px; color: var(--soft); display: grid; place-items: center; }
+  .grip { margin: 0 -8px 0 -12px; font-size: 1.25rem; cursor: grab; touch-action: none; }
+  .seats { position: relative; } .seats > * + * { border-top: 1px solid var(--line); }
+  .seats.moving .item { transition: transform .15s; }
+  .seats .item.held { transition: none; position: relative; z-index: 1; background: var(--panel); box-shadow: 0 2px 14px rgb(0 0 0 / .25); border-radius: 14px; }
+  .remove:disabled { opacity: .3; }
+  .pick { position: relative; display: flex; align-items: center; color: var(--soft); max-width: 55%; }
+  .pick select { appearance: none; min-height: 44px; max-width: 100%; padding: 0 22px 0 8px; border: 0; background: none; text-align: right; text-align-last: right; text-overflow: ellipsis; }
+  .pick option { color: var(--ink); background: var(--panel); }
+  .pick svg { position: absolute; right: 0; pointer-events: none; }
+  .step { display: flex; align-items: center; gap: 12px; flex: none; }
+  .step b { font-weight: 600; }
+  .step div { display: flex; border-radius: 22px; background: var(--fill); }
+  .step button { width: 48px; height: 44px; font-size: 1.4rem; line-height: 1; border-radius: 22px; }
+  .step button:disabled { opacity: .3; }
+  .switch { appearance: none; flex: none; position: relative; width: 62px; height: 30px; margin: 0; border-radius: 15px; background: #b9b9be; cursor: pointer; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 38px; border-radius: 13px; background: #fff; transition: transform .2s; }
+  .switch:checked { background: #30a950; } .switch:checked::after { transform: translateX(20px); }
 
-  /* Round header */
-  .deal-card { display: grid; grid-template-columns: 1fr 1fr 1.3fr; text-align: center; overflow: hidden; }
-  .cell { padding: 14px 8px 12px; min-width: 0; border: 0; background: none; }
-  .cell + .cell { border-left: 1px solid var(--line); }
-  .cell .big { height: 58px; display: flex; align-items: center; justify-content: center; font-size: 3.2rem; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
-  .cell .name { font-size: 1.35rem; line-height: 1.15; overflow-wrap: anywhere; overflow: hidden; }
-  .suit { fill: currentColor; width: 1em; height: 1em; display: inline-block; vertical-align: -.12em; }
-  .red { color: var(--red); }
-  .track { display: flex; gap: 4px; margin: 12px 0 0; overflow-x: auto; scrollbar-width: none; }
-  .track span { flex: 1 0 26px; text-align: center; padding: 3px 0; border-radius: 6px; font-size: .85rem; color: var(--soft); font-variant-numeric: tabular-nums; }
-  .track .past { background: var(--tint); }
-  .track .now { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+  /* Felt header */
+  .felt { background: var(--felt); color: #fff; border-radius: 26px; padding: 20px 18px; }
+  .deal { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: center; justify-items: center; text-align: center; font-size: .82rem; font-weight: 500; }
+  .deal > * { max-width: 100%; display: grid; justify-items: center; gap: 6px; }
+  .deal .count { font: 700 3.7rem/1 var(--round); }
+  .deal .name { font-size: 1.05rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .deal button { padding: 4px 8px; border-radius: 14px; }
+  .deal :focus-visible { outline-color: #fff; }
+  .trump { position: relative; width: 62px; height: 84px; border-radius: 10px; background: #fff; color: #171717; box-shadow: 0 3px 8px rgb(0 0 0 / .3); display: grid; place-items: center; }
+  .trump.red { color: #cc1f24; }
+  .trump > svg { font-size: 36px; } .trump > b { font: 700 24px/1 var(--round); }
+  .trump i { position: absolute; font-size: 12px; line-height: 0; top: 7px; left: 7px; }
+  .trump i + i { inset: auto 7px 7px auto; transform: rotate(180deg); }
+  .label { display: flex; align-items: center; gap: 4px; }
+  .track { display: flex; margin-top: 18px; padding: 4px; border-radius: 18px; background: rgb(0 0 0 / .18); overflow-x: auto; scrollbar-width: none; }
+  .track span { flex: 1 0 28px; display: grid; justify-items: center; }
+  .track b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: .8rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .track .past { opacity: .65; }
+  .track .now b { background: #fff; color: #054533; font-weight: 700; }
 
-  /* Entry */
-  .row { padding: 12px 14px; }
-  .row + .row { border-top: 1px solid var(--line); }
-  .who { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
-  .who b { overflow-wrap: anywhere; }
-  .who span { color: var(--soft); font-size: .9rem; white-space: nowrap; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip { width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--line); background: none; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .chip[aria-pressed=true] { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); }
-  .result { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; border: 0; background: none; text-align: left; }
-  .result + .result { border-top: 1px solid var(--line); }
-  .result b { display: block; overflow-wrap: anywhere; }
-  .result small { color: var(--soft); font-size: .9rem; }
-  .mark { flex: none; min-width: 128px; padding: 10px 12px; border-radius: 10px; text-align: center; font-weight: 650; background: var(--tint); }
-  .result[aria-pressed=true] .mark { background: none; color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
-  .lock { max-width: 340px; margin: 18vh auto 0; }
-  .lock input { width: 100%; min-height: 50px; padding: 8px 12px; margin: 6px 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
-  .status { min-height: 1.5em; margin: 12px 0; text-align: center; font-weight: 600; }
+  /* Bids and results */
+  .bid { padding: 14px 0; }
+  .bid .item { min-height: 0; padding: 0 0 12px; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
+  .chip { width: 44px; height: 44px; border-radius: 50%; background: var(--fill); font-family: var(--round); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .chip[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+  .chip:disabled { opacity: .4; text-decoration: line-through; }
+  .pts { color: var(--soft); font-size: .9rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .result { min-height: 72px; }
+  .mark { display: flex; align-items: center; gap: 10px; color: var(--accent); font-weight: 650; }
+  .mark svg { font-size: 1.8rem; }
+  .result[aria-pressed=true] .mark { color: var(--red); }
 
   /* Scores */
-  .rank { display: flex; align-items: baseline; gap: 12px; padding: 10px 14px; }
-  .rank + .rank { border-top: 1px solid var(--line); }
-  .rank i { font-style: normal; color: var(--soft); width: 1.4em; }
-  .rank b { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .rank strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  .place { width: 1.1em; color: var(--soft); font-size: .9rem; font-weight: 600; }
+  .crown { color: var(--crown); font-size: .9rem; margin-left: 8px; vertical-align: -.1em; }
+  .score { font: 700 1.2rem var(--round); font-variant-numeric: tabular-nums; }
+  .winner { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 28px 18px; }
+  .winner > svg { font-size: 2.2rem; color: #ffcc00; }
+  .winner .badge + .badge { margin-left: -10px; }
+  .winner h2 { margin: 0; color: #fff; font-size: 1.7rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+  .winner p { font-size: .92rem; opacity: .9; }
   .scroll { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-  th, td { padding: 8px 10px; text-align: center; white-space: nowrap; }
-  thead th { font-size: .85rem; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+  th, td { padding: 10px 8px; text-align: center; white-space: nowrap; }
+  thead th { font-size: .82rem; font-weight: 600; color: var(--soft); max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
   tbody tr { border-top: 1px solid var(--line); }
-  tbody th { padding: 4px; }
-  td small { display: block; color: var(--soft); }
-  .hit { color: var(--good); font-weight: 700; } .miss { color: var(--bad); }
-  .edit { min-height: 44px; min-width: 60px; border: 1px solid var(--line); border-radius: 8px; background: none; font-weight: 600; }
+  th:first-child { padding-left: 0; } td:last-child, th:last-child { padding-right: 0; }
+  td small { display: block; color: var(--soft); font-weight: 400; }
+  .hit { color: var(--accent); font-weight: 700; } .miss { color: var(--red); }
+  .edit { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 64px; min-height: 44px; border-radius: 22px; background: var(--fill); font-weight: 600; }
+  .edit .red { color: var(--red); }
 
-  dialog { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); padding: 18px; width: min(340px, calc(100vw - 32px)); }
-  dialog::backdrop { background: rgb(0 0 0 / .5); }
-  dialog h2 { margin-top: 0; }
-  dialog .btn { width: 100%; text-align: left; margin-bottom: 8px; }
+  /* Trump menu */
+  dialog { position: fixed; margin: 0; width: 250px; padding: 8px; border: 0; border-radius: 26px; background: var(--panel); color: var(--ink); box-shadow: 0 8px 40px rgb(0 0 0 / .35); }
+  dialog::backdrop { background: rgb(0 0 0 / .2); }
+  dialog button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 12px; border-radius: 18px; text-align: left; }
+  dialog .red { color: var(--red); }
+  dialog .tick { width: 1em; display: grid; }
+
+  .ask { inset: 0; margin: auto; width: min(320px, calc(100vw - 32px)); height: fit-content; padding: 22px; text-align: center; }
+  .ask h2 { margin: 0 0 6px; color: var(--ink); font-size: 1.1rem; } .ask p { color: var(--soft); font-size: .92rem; margin-bottom: 18px; }
+  .ask button { justify-content: center; min-height: 50px; border-radius: 25px; background: var(--fill); font-weight: 600; margin-top: 8px; }
+  .ask .go { background: var(--accent); color: var(--on-accent); } .ask .go.danger { background: none; box-shadow: inset 0 0 0 1px var(--red); color: var(--red); }
+
+  /* Past games */
+  .past-game { display: flex; align-items: center; }
+  .past-game > .item { flex: 1; min-width: 0; min-height: 84px; }
+  .past-game .badge + .badge { margin-left: -24px; }
+  .empty { display: grid; justify-items: center; gap: 8px; padding: 22vh 20px 0; text-align: center; color: var(--soft); }
+  .empty svg { font-size: 3rem; } .empty b { color: var(--ink); font-size: 1.3rem; }
+
+  /* Password */
+  .lock { max-width: 340px; margin: 14vh auto 0; display: grid; justify-items: center; gap: 14px; text-align: center; }
+  .lock img { width: 88px; height: 88px; border-radius: 20px; }
+  .lock h1 { font-size: 1.7rem; }
+  .lock input { width: 100%; min-height: 54px; padding: 0 20px; border: 0; border-radius: 27px; background: var(--panel); text-align: center; }
+  .lock p { min-height: 1.4em; font-weight: 600; }
+
+  /* Wide screens: scores sit beside the round. */
+  @media (min-width: 900px) {
+    main:has(.side) { max-width: 1100px; }
+    .split:has(.side) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    .side > h2:first-child { margin-top: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 <main id="app"></main>
-<dialog id="trumps" aria-labelledby="trumpTitle"></dialog>
+<dialog id="trumps" aria-label="Trump for this round"></dialog>
+<dialog id="ask" class="ask" aria-labelledby="askTitle"></dialog>
 
 <script>
 const KEY = 'judgement-v1';
@@ -119,13 +197,35 @@ const SUITS = {
   H: ['Hearts', 'red', 'M12 21.500C5 15.500 2 12 2 8a5.300 5.300 0 0 1 10-2.500A5.300 5.300 0 0 1 22 8c0 4-3 7.500-10 13.500z'],
   N: ['No trump', '', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2.500c1.500 0 2.900.500 4 1.300L6.800 16A6.500 6.500 0 0 1 12 5.500zm0 13c-1.500 0-2.900-.500-4-1.300L17.200 8A6.500 6.500 0 0 1 12 18.500z'],
 };
+const ICON = {
+  crown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 7.500 7.300 11 12 4l4.700 7 4.800-3.500L19.500 19h-15z"/></svg>',
+  blind: '<svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M10.500 6.200A9 9 0 0 1 12 6c5.500 0 9 6 9 6a16 16 0 0 1-2.700 3.300M6.700 7.800A15 15 0 0 0 3 12s3.500 6 9 6a9 9 0 0 0 4-.9"/></svg>',
+  made: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path class="line" style="stroke:var(--panel)" d="M7.200 12.500l3.300 3.300 6.300-7.300"/></svg>',
+  missed: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path class="line" style="stroke:var(--panel)" d="M8.200 8.200l7.600 7.600M15.800 8.200l-7.600 7.600"/></svg>',
+  add: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path class="line" style="stroke:var(--panel)" d="M12 7.500v9M7.500 12h9"/></svg>',
+  past: '<svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.500V9h4.500M4.300 9A8.500 8.500 0 1 1 3.500 13M12 7.500V12l3 2"/></svg>',
+  share: '<svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6.500 12 3l4 3.500M8 10H5.500v11h13V10H16"/></svg>',
+  back: '<svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  next: '<svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  grip: '<svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  updown: '<svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9l4-4 4 4M8 15l4 4 4-4"/></svg>',
+  tick: '<svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7"/></svg>',
+  cross: '<svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+};
+// A player's colour follows their seat, so it is the same on every screen.
+const COLORS = ['#0a7aff', '#f08200', '#b04fd8', '#1fa3b8', '#f0305a', '#5856d6', '#9a7b56', '#85858b'];
+const initial = (n, i) => !n.trim() || n === `Player ${i + 1}` ? i + 1 : [...n.trim()][0].toUpperCase();
+const badge = (n, i, size) => `<span class="badge" aria-hidden="true" style="--c:${COLORS[i % 8]}${size ? `;--s:${size}px` : ''}">${esc(initial(n, i))}</span>`;
 const suit = t => `<svg class="suit ${SUITS[t][1]}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SUITS[t][2]}"/></svg>`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
 const app = $('app');
 
 let db = { screen: 'setup', setup: { names: ['', '', '', ''], dealer: 0, decks: 1, high: 5, scoring: 'add', hook: true, nt: false, blind: true }, game: null };
-try { db = JSON.parse(localStorage.getItem(KEY)) || db; } catch (e) {}
+try { db = JSON.parse(localStorage.getItem(KEY)) || db; }
+catch (e) { try { localStorage.setItem(KEY + '-unreadable', localStorage.getItem(KEY)); } catch (e) {} }
+db.past ??= []; // newest first
+if (db.game && !db.game.id) Object.assign(db.game, { id: Date.now(), at: Date.now() });
 // Games saved by the first version stored hands won instead of made / missed.
 if (db.game?.backup && !db.game.backup.includes('"made"')) { db.game.rounds[db.game.view] = JSON.parse(db.game.backup); db.game.backup = null; }
 db.game?.rounds.forEach(x => { if (!x.made) x.made = x.bids.map((b, p) => !x.done || b === x.won[p]); });
@@ -158,46 +258,57 @@ const possible = (r, cards) => {
 const hookBroken = (g, r, cards) => g.hook && full(r.bids) && sum(r.bids) === cards;
 
 /* ---------- Screens ---------- */
+const barButton = (side, act, label) => `<button class="${side}" data-act="${act}">${label}</button>`;
+const iconButton = (side, act, label) => `<button class="${side} icon" data-act="${act}" aria-label="${label}">${ICON[act]}</button>`;
+const bar = (title, buttons) => `<header class="bar"><h1>${title}</h1>${buttons}</header>`;
+const dock = (status, act, label, ok = true) => `<div class="dock">${status ? `<p class="status" role="status">${status}</p>` : ''}
+  <button class="main" data-act="${act}" ${ok ? '' : 'disabled'}>${label}</button></div>`;
+const seatName = (s, i) => s.names[i].trim() || `Player ${i + 1}`;
+
 function setupView() {
   const s = db.setup, max = maxCards(s);
   if (s.auto !== false) s.high = max; // follows players and decks unless changed by hand
+  const toggle = (k, title, note) => `<label class="item"><span class="grow">${title}<span class="sub">${note}</span></span><input class="switch" type="checkbox" role="switch" data-set="${k}" ${s[k] ? 'checked' : ''}></label>`;
+  const picker = (k, title, options) => `<label class="item"><span class="grow">${title}</span><span class="pick"><select data-set="${k}">${options.map(([v, t]) =>
+    `<option value="${v}" ${String(s[k]) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${ICON.updown}</span></label>`;
   return `
-    <h1>Judgement scorekeeper</h1>
-    <p class="soft">Enter players in seating order, the way the deal passes.</p>
+    ${bar('', iconButton('left', 'past', 'Past games') + (db.game ? barButton('right', 'keepPlaying', 'Resume') : ''))}
+    <h1 class="large">Judgement</h1>
     <h2>Players</h2>
-    ${s.names.map((n, i) => `
-      <div class="player">
-        <input data-name="${i}" value="${esc(n)}" placeholder="Player ${i + 1}" aria-label="Player ${i + 1} name" maxlength="16" autocomplete="off">
-        <button class="btn deal" data-act="firstDealer" data-v="${i}" aria-pressed="${s.dealer === i}">${s.dealer === i ? 'Deals first' : 'Dealer?'}</button>
-        <button class="btn" data-act="removePlayer" data-v="${i}" aria-label="Remove player ${i + 1}" ${s.names.length <= 2 ? 'disabled' : ''}>×</button>
-      </div>`).join('')}
-    <button class="btn" data-act="addPlayer" ${s.names.length >= 12 ? 'disabled' : ''}>Add player</button>
-    <h2>Game</h2>
     <div class="panel">
-      <div class="setting"><span>Decks</span>${stepper('decks', s.decks, 1, 4)}</div>
-      <div class="setting"><div>Start with<div class="soft">${52 * s.decks} cards ÷ ${s.names.length} players = ${max} each</div></div>${stepper('high', s.high, 1, max)}</div>
-      <label class="setting"><div>Points for making a bid<div class="soft">A bid of 0 scores 10. A miss scores 0.</div></div><select data-set="scoring">
-        <option value="add" ${s.scoring === 'add' ? 'selected' : ''}>10 + bid</option>
-        <option value="times" ${s.scoring === 'times' ? 'selected' : ''}>11 × bid</option>
-      </select></label>
-      <label class="setting"><div>Dealer can't even it out<div class="soft">Total bids can't equal the cards dealt</div></div><input type="checkbox" data-set="hook" ${s.hook ? 'checked' : ''}></label>
-      <label class="setting"><div>Blind round after 1<div class="soft">1 card, bid before looking, then 1 up again</div></div><input type="checkbox" data-set="blind" ${s.blind ? 'checked' : ''}></label>
-      <label class="setting"><div>Add a no-trump round<div class="soft">After spades, diamonds, clubs, hearts</div></div><input type="checkbox" data-set="nt" ${s.nt ? 'checked' : ''}></label>
+      <div class="seats">${s.names.map((n, i) => `<div class="item" data-seat="${i}">${badge(n, i)}
+        <input type="text" data-name="${i}" value="${esc(n)}" placeholder="Player ${i + 1}" aria-label="Player ${i + 1} name" maxlength="16" autocomplete="off" autocapitalize="words">
+        <button class="remove" data-act="removePlayer" data-v="${i}" aria-label="Remove player ${i + 1}" ${s.names.length <= 2 ? 'disabled' : ''}>${ICON.cross}</button>
+        <button class="grip" data-grip="${i}" aria-label="Move ${esc(seatName(s, i))}. Use the up and down arrow keys">${ICON.grip}</button></div>`).join('')}</div>
+      ${s.names.length < 12 ? `<button class="item action" data-act="addPlayer">${ICON.add} Add player</button>` : ''}
     </div>
-    <div class="btns"><button class="btn main" data-act="start">Start game</button>
-    ${db.game ? '<button class="btn" data-act="keepPlaying">Back to current game</button>' : ''}</div>
-    ${db.game ? '<p class="soft" style="margin-top:12px">Starting a new game replaces the current one.</p>' : ''}`;
+    <p class="foot">Seat players in the order the deal passes. Drag to reorder.</p>
+    <h2>Cards</h2>
+    <div class="panel">
+      ${picker('dealer', 'First dealer', s.names.map((_, i) => [i, seatName(s, i)]))}
+      <div class="item"><span class="grow">Decks</span>${stepper('decks', s.decks, 1, 4)}</div>
+      <div class="item"><span class="grow">Cards in round 1<span class="sub">Up to ${max} each</span></span>${stepper('high', s.high, 1, max)}</div>
+    </div>
+    <h2>Rules</h2>
+    <div class="panel">
+      ${picker('scoring', 'Points for a made bid', [['add', '10 + bid'], ['times', '11 × bid']])}
+      ${toggle('hook', "Dealer can't even it out", "Total bids can't equal the cards dealt")}
+      ${toggle('blind', 'Blind round after 1', '1 card, bid before looking')}
+      ${toggle('nt', 'No-trump round', 'Comes after hearts')}
+    </div>
+    <p class="foot">Making a bid of 0 scores 10. A miss scores 0.</p>
+    ${dock('', 'newGame', 'Start game')}`;
 }
-const stepper = (k, v, lo, hi) => `<div class="step">
-  <button data-act="step" data-k="${k}" data-v="-1" aria-label="Fewer" ${v <= lo ? 'disabled' : ''}>−</button><b>${v}</b>
-  <button data-act="step" data-k="${k}" data-v="1" aria-label="More" ${v >= hi ? 'disabled' : ''}>+</button></div>`;
+const stepper = (k, v, lo, hi) => `<div class="step"><b class="num">${v}</b><div>
+  <button data-act="step" data-k="${k}" data-v="-1" aria-label="Fewer" ${v <= lo ? 'disabled' : ''}>−</button>
+  <button data-act="step" data-k="${k}" data-v="1" aria-label="More" ${v >= hi ? 'disabled' : ''}>+</button></div></div>`;
 
 function roundView() {
   const g = db.game, i = g.view, r = g.rounds[i], cards = cardsAt(g, i), dealer = dealerAt(g, i), t = trumpAt(g, i);
   const n = g.names.length, bidding = r.phase === 'bid', list = r.bids;
   const blind = isBlind(g, i), lap = lapOf(g), pos = i % lap, editing = i < g.rounds.length - 1;
   const seats = g.names.map((_, k) => (dealer + 1 + k) % n); // dealer bids last
-  const tot = totals(g), total = sum(list), left = cards - total;
+  const tot = totals(g), total = sum(list), left = cards - total, started = g.rounds.some(x => x.done);
 
   let msg = '', ok = full(list);
   if (bidding) {
@@ -211,62 +322,178 @@ function roundView() {
   }
 
   const row = p => {
-    if (!bidding) return `<button class="result" data-act="toggle" data-p="${p}" aria-pressed="${!r.made[p]}" aria-label="${esc(g.names[p])}, bid ${r.bids[p]}, missed">
-      <span><b>${esc(g.names[p])}</b><small>Bid ${r.bids[p]}</small></span>
-      <span class="mark">${r.made[p] ? `✓ Made it +${points(g, r.bids[p], true)}` : '✕ Missed'}</span></button>`;
+    const name = esc(g.names[p]);
+    if (!bidding) return `<button class="item result" data-act="toggle" data-p="${p}" aria-pressed="${!r.made[p]}" aria-label="${name}, bid ${r.bids[p]}, missed">
+      ${badge(g.names[p], p)}<span class="grow name">${name}<span class="sub">Bid ${r.bids[p]}</span></span>
+      <span class="mark num">${r.made[p] ? `+${points(g, r.bids[p], true)} ${ICON.made}` : `Missed ${ICON.missed}`}</span></button>`;
     const others = r.bids.filter((_, k) => k !== p);
     const blocked = g.hook && p === dealer && full(others) ? cards - sum(others) : -1;
-    return `<div class="row"><div class="who"><b>${esc(g.names[p])}</b><span>${p === dealer ? 'Dealer · ' : ''}${tot[p]} pts</span></div>
-      <div class="chips" role="group" aria-label="${esc(g.names[p])}">${Array.from({ length: cards + 1 }, (_, v) =>
+    return `<div class="bid"><div class="item">${badge(g.names[p], p)}<span class="grow name">${name}${p === dealer ?
+        `<span class="sub">${blocked >= 0 && blocked <= cards ? `Dealer, can't bid ${blocked}` : 'Dealer, bids last'}</span>` : ''}</span><span class="pts">${tot[p]} pts</span></div>
+      <div class="chips" role="group" aria-label="${name}">${Array.from({ length: cards + 1 }, (_, v) =>
         `<button class="chip" data-act="pick" data-p="${p}" data-v="${v}" aria-pressed="${list[p] === v}" ${v === blocked ? 'disabled title="Would make bids equal the cards"' : ''}>${v}</button>`).join('')}</div></div>`;
   };
 
   return `
-    <p class="soft">${editing ? 'Editing round' : 'Round'} ${i + 1}${i >= lap ? ` · time through: ${Math.floor(i / lap) + 1}` : ''}</p>
-    <div class="panel deal-card">
-      <div class="cell"><div class="big">${cards}</div><div class="soft">${blind ? 'card, blind' : cards === 1 ? 'card each' : 'cards each'}</div></div>
-      <button class="cell" data-act="openTrump" aria-label="Trump is ${SUITS[t][0]}. Change"><div class="big">${suit(t)}</div><div class="soft">${SUITS[t][0]}</div></button>
-      <div class="cell"><div class="big name">${esc(g.names[dealer])}</div><div class="soft">deals</div></div>
+    ${bar(editing ? `Fix round ${i + 1}` : `Round ${i + 1}${i >= lap ? ` · time ${Math.floor(i / lap) + 1} through` : ''}`,
+      editing ? barButton('left', 'latest', 'Cancel') : started ? barButton('right', 'end', 'End game') : barButton('right', 'setup', 'Setup'))}
+    <div class="split"><div>
+      <div class="felt">
+        <div class="deal">
+          <div><span class="count">${cards}</span>${blind ? 'blind card' : cards === 1 ? 'card each' : 'cards each'}</div>
+          <button data-act="openTrump" aria-haspopup="dialog" aria-label="Trump is ${SUITS[t][0]}. Change"><span class="trump ${SUITS[t][1]}">${t === 'N' ? '<b>NT</b>' : `${suit(t)}<i>${suit(t)}</i><i>${suit(t)}</i>`}</span><span class="label">${SUITS[t][0]} ${ICON.updown}</span></button>
+          <div>${badge(g.names[dealer], dealer, 40)}<span class="name">${esc(g.names[dealer])}</span>deals</div>
+        </div>
+        <div class="track" aria-hidden="true">${Array.from({ length: lap }, (_, k) => `<span class="${k === pos ? 'now' : k < pos ? 'past' : ''}"><b>${isBlind(g, k) ? ICON.blind : cardsAt(g, k)}</b></span>`).join('')}</div>
+      </div>
+      <h2>${bidding ? (blind ? 'Blind bids' : 'Bids') : 'Who made it?'}</h2>
+      <div class="panel">${seats.map(row).join('')}${bidding ? '' : '<button class="item action" data-act="backToBids">Change bids</button>'}</div>
+      ${bidding ? (blind ? '<p class="foot">Everyone bids before looking at their card.</p>' : '') : '<p class="foot">Everyone starts as made. Tap anyone who missed.</p>'}
     </div>
-    <div class="track" aria-hidden="true">${Array.from({ length: lap }, (_, k) => `<span class="${k === pos ? 'now' : k < pos ? 'past' : ''}">${isBlind(g, k) ? 'B' : cardsAt(g, k)}</span>`).join('')}</div>
-    <h2>${bidding ? (blind ? 'Blind bids' : 'Bids') : 'Who made it?'}</h2>
-    ${blind && bidding ? '<p class="soft">Everyone bids before looking at their card.</p>' : ''}
-    ${bidding ? '' : '<p class="soft">Everyone starts as made. Tap the ones who missed.</p>'}
-    <div class="panel">${seats.map(row).join('')}</div>
-    <p class="status" role="status">${msg}</p>
-    <button class="btn main" data-act="${bidding ? 'lockBids' : 'finishRound'}" ${ok ? '' : 'disabled'}>${bidding ? 'Lock bids' : editing ? 'Save round' : 'Save and deal next'}</button>
-    <div class="btns">
-      ${!bidding ? '<button class="btn" data-act="backToBids">Change bids</button>' : ''}
-      ${editing ? '<button class="btn" data-act="latest">Cancel changes</button>' : ''}
-      ${!editing && g.rounds.some(x => x.done) ? '<button class="btn" data-act="end">End game</button>' : ''}
-      ${!g.rounds.some(x => x.done) ? '<button class="btn" data-act="setup">Back to setup</button>' : ''}
-    </div>
-    ${g.rounds.some(x => x.done) ? '<h2>Scores</h2>' + ranking(g) + history(g) : ''}`;
+    ${started && !editing ? `<div class="side">${ranking(g)}${history(g)}</div>` : ''}</div>
+    ${dock(msg, bidding ? 'lockBids' : 'finishRound', bidding ? 'Lock bids' : editing ? 'Save round' : 'Save and deal next', ok)}`;
 }
 
 function ranking(g) {
   const t = totals(g);
-  return `<div class="panel">${g.names.map((n, p) => ({ n, s: t[p] })).sort((a, b) => b.s - a.s)
-    .map(x => `<div class="rank"><i>${t.filter(s => s > x.s).length + 1}</i><b>${esc(x.n)}</b><strong>${x.s}</strong></div>`).join('')}</div>`;
+  return `<h2>Scores</h2><div class="panel">${g.names.map((n, p) => ({ n, p, s: t[p] })).sort((a, b) => b.s - a.s).map(x => {
+    const place = t.filter(s => s > x.s).length + 1;
+    return `<div class="item"><span class="place">${place}</span>${badge(x.n, x.p)}<span class="grow name">${esc(x.n)}${place === 1 && x.s > 0 ? `<span class="crown">${ICON.crown}</span>` : ''}</span><span class="score">${x.s}</span></div>`;
+  }).join('')}</div>`;
 }
-function history(g) {
-  return `<h2>Rounds</h2><p class="soft">Tap a round to fix it.${g.blind ? ' B is the blind round.' : ''}</p>
+function history(g, fix = true) {
+  const label = i => `${isBlind(g, i) ? ICON.blind : cardsAt(g, i)} ${suit(trumpAt(g, i))}`;
+  return `<h2>Rounds</h2>
     <div class="panel scroll"><table><thead><tr><th>Round</th>${g.names.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>
-    ${g.rounds.map((r, i) => !r.done ? '' : `<tr><th><button class="edit" data-act="editRound" data-v="${i}" aria-label="Edit round ${i + 1}">${isBlind(g, i) ? 'B' : cardsAt(g, i)} ${suit(trumpAt(g, i))}</button></th>
+    ${g.rounds.map((r, i) => !r.done ? '' : `<tr><th>${fix ? `<button class="edit" data-act="editRound" data-v="${i}" aria-label="Fix round ${i + 1}">${label(i)}</button>` : `<span class="edit" style="background:none">${label(i)}</span>`}</th>
       ${r.bids.map((b, p) => { const m = r.made[p]; return `<td class="${m ? 'hit' : 'miss'}">${points(g, b, m)}<small>bid ${b}</small></td>`; }).join('')}</tr>`).reverse().join('')}
-    </tbody></table></div>`;
+    </tbody></table></div>${fix ? '<p class="foot">Tap a round to fix it.</p>' : ''}`;
 }
-function endView() {
-  const g = db.game, t = totals(g), best = Math.max(...t), win = g.names.filter((_, p) => t[p] === best);
-  return `<h1>${esc(win.join(' and '))} ${win.length > 1 ? 'tie' : 'wins'} with ${best}</h1>
-    <p class="soft">After ${g.rounds.filter(r => r.done).length} rounds</p>
-    ${ranking(g)}
-    <div class="btns"><button class="btn main" data-act="keepPlaying">Keep playing</button><button class="btn" data-act="setup">New game</button></div>
-    ${history(g)}`;
+function outcome(g) {
+  const t = totals(g), best = Math.max(...t), win = g.names.map((_, p) => p).filter(p => t[p] === best);
+  const count = g.rounds.filter(r => r.done).length;
+  return { win, headline: `${new Intl.ListFormat('en').format(win.map(p => g.names[p]))} ${win.length > 1 ? 'tie' : 'wins'}`,
+    summary: `${best} points after ${count} ${count === 1 ? 'round' : 'rounds'}` };
 }
+function results(g, fix) {
+  const o = outcome(g);
+  return `<div class="split"><div>
+      <div class="felt winner">${ICON.crown}<div>${o.win.map(p => badge(g.names[p], p, o.win.length > 4 ? 44 : 68)).join('')}</div><h2>${esc(o.headline)}</h2><p>${o.summary}</p></div>
+      ${ranking(g)}
+    </div><div class="side">${history(g, fix)}</div></div>`;
+}
+const day = (g, time) => new Date(g.at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', ...(time && { hour: 'numeric', minute: '2-digit' }) });
+function pastView() {
+  return `${bar('Past games', `<button class="left icon" data-act="setup" aria-label="Back">${ICON.back}</button>`)}
+    ${!db.past.length ? `<div class="empty">${ICON.past}<b>No past games</b>Games appear here once you end them.</div>` : `<div class="panel">${db.past.map(g => {
+      const o = outcome(g);
+      return `<div class="past-game"><button class="item" data-act="openPast" data-v="${g.id}">${o.win.slice(0, 2).map(p => badge(g.names[p], p, 40)).join('')}
+        <span class="grow name">${esc(o.headline)}<span class="sub">${o.summary}</span><span class="sub">${day(g, true)}</span></span><span class="pts">${ICON.next}</span></button>
+        <button class="remove" data-act="askDelete" data-v="${g.id}" aria-label="Delete this game">${ICON.cross}</button></div>`;
+    }).join('')}</div><p class="foot">Saved in this browser, on this device.</p>`}`;
+}
+const pastGame = () => db.past.find(g => g.id === db.pastId);
+const pastGameView = () => `${bar(day(pastGame()), `<button class="left icon" data-act="past" aria-label="Back to past games">${ICON.back}</button>${iconButton('right', 'share', 'Share result')}`)}
+  ${results(pastGame(), false)}`;
+const endView = () => `${bar('Final scores', iconButton('left', 'share', 'Share result') + barButton('right', 'setup', 'New game'))}
+  ${results(db.game, true)}${dock('', 'keepPlaying', 'Keep playing')}`;
+
+/* ---------- Past games and sharing ---------- */
+const keptAt = () => db.past.findIndex(g => g.id === db.game?.id);
+// Adds the current game to past games, or updates it there. A game with no finished rounds isn't worth keeping.
+function keepGame() {
+  if (!db.game?.rounds.some(r => r.done)) return;
+  const copy = { ...JSON.parse(JSON.stringify(db.game)), backup: null }, i = keptAt();
+  if (i < 0) db.past.unshift(copy); else db.past[i] = copy;
+}
+function ask(title, text, act, label, v = '', danger = '') {
+  $('ask').innerHTML = `<h2 id="askTitle">${title}</h2><p>${text}</p><button class="go ${danger}" data-act="${act}" data-v="${v}">${label}</button><button data-act="closeAsk" autofocus>Cancel</button>`;
+  $('ask').showModal();
+}
+// The same picture the app shares.
+function resultPicture(g) {
+  const W = 390, rowH = 52, o = outcome(g), t = totals(g), order = g.names.map((_, p) => p).sort((a, b) => t[b] - t[a]);
+  const c = document.createElement('canvas'), x = c.getContext('2d'), font = (w, px) => { x.font = `${w} ${px}px ${getComputedStyle(document.documentElement).getPropertyValue('--round')}`; };
+  const fit = (text, w) => { if (x.measureText(text).width <= w) return text; while (text && x.measureText(text + '…').width > w) text = text.slice(0, -1); return text + '…'; };
+  font(700, 28);
+  const lines = ['']; // the headline, wrapped
+  for (const word of o.headline.split(' ')) { const next = `${lines.at(-1)} ${word}`.trim(); if (x.measureText(next).width > W - 48 && lines.at(-1)) lines.push(word); else lines[lines.length - 1] = next; }
+  const top = 166 + lines.length * 34 + 34, H = top + order.length * rowH + 12 + 52;
+  c.width = W * 3; c.height = H * 3; x.scale(3, 3);
+  const felt = x.createLinearGradient(0, 0, W, H); felt.addColorStop(0, '#0f7859'); felt.addColorStop(1, '#054533');
+  x.fillStyle = felt; x.fillRect(0, 0, W, H);
+  const dot = (p, cx, cy, size) => {
+    x.fillStyle = COLORS[p % 8]; x.beginPath(); x.arc(cx, cy, size / 2, 0, 7); x.fill();
+    x.fillStyle = '#fff'; font(700, size * .45); x.textAlign = 'center'; x.fillText(initial(g.names[p], p), cx, cy + size * .03);
+  };
+  x.textBaseline = 'middle';
+  x.save(); x.translate(W / 2 - 18, 24); x.scale(1.5, 1.5); x.fillStyle = '#ffcc00';
+  x.fill(new Path2D(ICON.crown.match(/ d="([^"]+)"/)[1])); x.restore();
+  const step = Math.min(58, (W - 116) / Math.max(1, o.win.length - 1));
+  o.win.forEach((p, k) => dot(p, W / 2 + (k - (o.win.length - 1) / 2) * step, 106, 68));
+  x.fillStyle = '#fff'; font(700, 28); lines.forEach((l, k) => x.fillText(fit(l, W - 40), W / 2, 170 + k * 34));
+  x.globalAlpha = .85; font(400, 15); x.fillText(o.summary, W / 2, 170 + lines.length * 34 - 2); x.globalAlpha = 1;
+  x.fillStyle = 'rgb(0 0 0 / .18)'; x.beginPath(); x.roundRect(24, top, W - 48, order.length * rowH + 12, 22); x.fill();
+  order.forEach((p, k) => {
+    const y = top + 6 + rowH * (k + .5);
+    dot(p, 88, y, 34); x.textAlign = 'center'; x.globalAlpha = .7; font(600, 15); x.fillText(t.filter(v => v > t[p]).length + 1, 50, y); x.globalAlpha = 1;
+    x.textAlign = 'left'; font(600, 17); x.fillText(fit(g.names[p], 180), 117, y);
+    x.textAlign = 'right'; font(700, 20); x.fillText(t[p], W - 40, y);
+  });
+  x.textAlign = 'center'; x.globalAlpha = .75; font(400, 13); x.fillText(`Judgement · ${day(g)}`, W / 2, H - 26);
+  return new Promise(done => c.toBlob(done, 'image/png'));
+}
+async function shareResult(g) {
+  const file = new File([await resultPicture(g)], 'Judgement result.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); // no share menu here, so save the picture instead
+  a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+/* ---------- Reordering players ---------- */
+function movePlayer(from, to) {
+  const s = db.setup, seats = s.names.map((name, i) => ({ name, deals: i === s.dealer }));
+  seats.splice(to, 0, ...seats.splice(from, 1));
+  s.names = seats.map(x => x.name); s.dealer = seats.findIndex(x => x.deals); // the dealer stays the same person
+  render();
+}
+app.addEventListener('pointerdown', e => {
+  const grip = e.target.closest('[data-grip]');
+  if (!grip || e.button) return;
+  const from = +grip.dataset.grip, rows = [...app.querySelectorAll('[data-seat]')], held = rows[from], list = held.parentNode;
+  const height = held.offsetHeight, start = e.pageY;
+  let to = from;
+  grip.setPointerCapture(e.pointerId); list.classList.add('moving'); held.classList.add('held');
+  const move = ev => {
+    const dy = Math.max(-from * height, Math.min((rows.length - 1 - from) * height, ev.pageY - start));
+    to = from + Math.round(dy / height);
+    rows.forEach((row, i) => { row.style.transform = row === held ? `translateY(${dy}px)` : i > from && i <= to ? `translateY(${-height}px)` : i < from && i >= to ? `translateY(${height}px)` : ''; });
+  };
+  const drop = ev => {
+    grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', drop); grip.removeEventListener('pointercancel', drop);
+    if (ev.type === 'pointerup' && to !== from) movePlayer(from, to); else render();
+  };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', drop); grip.addEventListener('pointercancel', drop);
+});
+app.addEventListener('keydown', e => {
+  const from = e.target.dataset?.grip, to = +from + (e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0);
+  if (from === undefined || to === +from || !(to in db.setup.names)) return;
+  e.preventDefault(); movePlayer(+from, to);
+  app.querySelector(`[data-grip="${to}"]`).focus();
+});
 
 /* ---------- Actions ---------- */
 const ACT = {
+  newGame() { if (db.game?.rounds.some(r => r.done)) ask('Start a new game?', 'Your current game ends here and stays in Past games.', 'start', 'Start new game'); else ACT.start(); },
+  closeAsk() { $('ask').close(); },
+  past() { db.screen = 'past'; scrollTo(0, 0); },
+  openPast(d) { db.pastId = +d.v; db.screen = 'pastGame'; scrollTo(0, 0); },
+  askDelete(d) { ask('Delete this game?', "It can't be brought back.", 'deletePast', 'Delete game', d.v, 'danger'); },
+  deletePast(d) { db.past = db.past.filter(g => g.id !== +d.v); $('ask').close(); },
+  share() { shareResult(db.screen === 'pastGame' ? pastGame() : db.game); },
   addPlayer() { db.setup.names.push(''); db.setup.auto = true; },
   removePlayer(d) {
     const s = db.setup, i = +d.v;
@@ -274,16 +501,16 @@ const ACT = {
     if (i < s.dealer) s.dealer--;
     s.dealer = Math.min(s.dealer, s.names.length - 1);
   },
-  firstDealer(d) { db.setup.dealer = +d.v; },
   step(d) { const s = db.setup; s[d.k] += +d.v; s.auto = d.k === 'decks' || s.high === maxCards(s); },
   start() {
+    keepGame(); $('ask').close();
     const s = db.setup;
-    const g = { ...s, names: s.names.map((n, i) => n.trim() || `Player ${i + 1}`), rounds: [], view: 0 };
+    const g = { ...s, id: Date.now(), at: Date.now(), names: s.names.map((n, i) => n.trim() || `Player ${i + 1}`), rounds: [], view: 0 };
     g.rounds.push(newRound(g));
     db.game = g; db.screen = 'round'; scrollTo(0, 0);
   },
   setup() { db.screen = 'setup'; scrollTo(0, 0); },
-  end() { db.screen = 'end'; scrollTo(0, 0); },
+  end() { keepGame(); navigator.storage?.persist?.(); db.screen = 'end'; scrollTo(0, 0); },
   keepPlaying() { db.screen = 'round'; db.game.view = db.game.rounds.length - 1; scrollTo(0, 0); },
   pick(d) { const g = db.game; g.rounds[g.view].bids[+d.p] = +d.v; },
   toggle(d) { const g = db.game, m = g.rounds[g.view].made; m[+d.p] = !m[+d.p]; },
@@ -292,38 +519,51 @@ const ACT = {
   finishRound() {
     const g = db.game;
     g.rounds[g.view].done = true; g.backup = null;
-    if (g.view === g.rounds.length - 1) g.rounds.push(newRound(g));
+    if (g.view === g.rounds.length - 1) g.rounds.push(newRound(g)); else db.screen = db.back || 'round';
+    if (keptAt() >= 0) keepGame();
     g.view = g.rounds.length - 1; scrollTo(0, 0);
   },
-  editRound(d) { db.screen = 'round'; const g = db.game; g.view = +d.v; g.backup = JSON.stringify(g.rounds[g.view]); g.rounds[g.view].phase = 'result'; scrollTo(0, 0); },
-  latest() { const g = db.game; if (g.backup) { g.rounds[g.view] = JSON.parse(g.backup); g.backup = null; } db.game.view = db.game.rounds.length - 1; scrollTo(0, 0); },
+  editRound(d) { db.back = db.screen; db.screen = 'round'; const g = db.game; g.view = +d.v; g.backup = JSON.stringify(g.rounds[g.view]); g.rounds[g.view].phase = 'result'; scrollTo(0, 0); },
+  latest() { const g = db.game; if (g.backup) { g.rounds[g.view] = JSON.parse(g.backup); g.backup = null; } db.game.view = db.game.rounds.length - 1; db.screen = db.back || 'round'; scrollTo(0, 0); },
   openTrump() {
-    $('trumps').innerHTML = `<h2 id="trumpTitle">Trump for this round</h2>${Object.keys(SUITS).map(t =>
-      `<button class="btn" data-act="setTrump" data-v="${t}">${suit(t)} ${SUITS[t][0]}</button>`).join('')}`;
-    $('trumps').showModal();
+    const menu = $('trumps'), now = trumpAt(db.game, db.game.view), at = app.querySelector('.trump').getBoundingClientRect();
+    menu.innerHTML = Object.keys(SUITS).map(t => `<button data-act="setTrump" data-v="${t}" ${t === now ? 'autofocus aria-current="true"' : ''}>
+      <span class="tick">${t === now ? ICON.tick : ''}</span>${suit(t)} ${SUITS[t][0]}</button>`).join('');
+    menu.showModal();
+    menu.style.left = Math.max(12, at.left + at.width / 2 - menu.offsetWidth / 2) + 'px';
+    menu.style.top = Math.max(12, Math.min(at.top, innerHeight - menu.offsetHeight - 12)) + 'px';
   },
   setTrump(d) { db.game.rounds[db.game.view].trump = d.v; $('trumps').close(); },
 };
 
 function render() {
   const f = document.activeElement?.dataset, key = f && f.act ? `[data-act="${f.act}"]${f.p ? `[data-p="${f.p}"]` : ''}${f.v ? `[data-v="${f.v}"]` : ''}` : null;
-  app.innerHTML = db.screen === 'setup' || !db.game ? setupView() : db.screen === 'end' ? endView() : roundView();
+  app.innerHTML = db.screen === 'pastGame' && pastGame() ? pastGameView() : db.screen.startsWith('past') ? pastView() : db.screen === 'setup' || !db.game ? setupView() : db.screen === 'end' ? endView() : roundView();
   const tr = app.querySelector('.track'), now = tr?.querySelector('.now');
   if (now) tr.scrollLeft = now.offsetLeft - tr.offsetLeft - tr.clientWidth / 2 + now.offsetWidth / 2;
   if (key) app.querySelector(key)?.focus({ preventScroll: true });
   save();
 }
 document.addEventListener('click', e => {
-  if (e.target === $('trumps')) return $('trumps').close();
+  if (e.target.matches('dialog')) return e.target.close();
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
-  ACT[b.dataset.act](b.dataset);
+  const act = b.dataset.act;
+  ACT[act](b.dataset);
+  if (act === 'share') return;
   render();
+  if (act === 'addPlayer') [...app.querySelectorAll('[data-name]')].at(-1).focus();
 });
-app.addEventListener('input', e => { if (e.target.dataset.name) { db.setup.names[+e.target.dataset.name] = e.target.value; save(); } });
+app.addEventListener('input', e => {
+  if (!e.target.dataset.name) return;
+  const i = +e.target.dataset.name, s = db.setup;
+  s.names[i] = e.target.value; save();
+  e.target.previousElementSibling.textContent = initial(s.names[i], i);
+  app.querySelector('[data-set=dealer]').options[i].textContent = seatName(s, i);
+});
 app.addEventListener('change', e => {
   const k = e.target.dataset.set;
-  if (k) { db.setup[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; save(); }
+  if (k) { db.setup[k] = e.target.type === 'checkbox' ? e.target.checked : k === 'dealer' ? +e.target.value : e.target.value; save(); }
 });
 
 /* ---------- Password ----------
@@ -339,12 +579,12 @@ let unlocked = false;
 try { unlocked = localStorage.getItem(KEY + '-unlocked') === LOCK.hash; } catch (e) {}
 if (unlocked) render();
 else {
-  app.innerHTML = `<form class="lock"><h1>Judgement scorekeeper</h1><label for="pw">Password</label>
-    <input id="pw" type="password" autocomplete="current-password" required autofocus>
-    <button class="btn main">Open</button><p class="status" role="alert"></p></form>`;
+  app.innerHTML = `<form class="lock"><img src="/judgement/icon.png" alt=""><h1>Judgement</h1>
+    <input id="pw" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required autofocus>
+    <button class="main">Open</button><p role="alert"></p></form>`;
   app.querySelector('form').addEventListener('submit', async e => {
     e.preventDefault();
-    const note = app.querySelector('.status'), b = app.querySelector('button');
+    const note = app.querySelector('[role=alert]'), b = app.querySelector('button');
     b.disabled = true; note.textContent = 'Checking…';
     const good = await check($('pw').value).catch(() => false);
     if (!good) { b.disabled = false; note.textContent = 'Wrong password. Try again.'; $('pw').select(); return; }
