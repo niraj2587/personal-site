@@ -328,7 +328,7 @@ app.addEventListener('change', e => {
 
 /* ---------- Password ----------
    Keeps casual visitors out. The check runs in the browser, so don't put anything secret on this page. */
-const LOCK = { salt: 'bf4baaed46f0ab5a71b275a65af0a9f1', hash: '4e374709aa697e85ffa6b2b8916aba3518a5fb844d33c3aa58f79d3142c1a380' };
+const LOCK = { salt: '9d542ef2fab1cc88fb6eb141e5ddd80b', hash: '94fa6785c720ab87d085723be002bbaa37eb6705e89b743ec2a6886dc877a44c' };
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 async function check(pw) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.trim().toLowerCase()), 'PBKDF2', false, ['deriveBits']);
