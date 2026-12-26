@@ -73,8 +73,15 @@
   .who span { color: var(--soft); font-size: .9rem; white-space: nowrap; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--line); background: none; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .chip.bid { border: 2px dashed var(--accent); }
   .chip[aria-pressed=true] { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); }
+  .result { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; border: 0; background: none; text-align: left; }
+  .result + .result { border-top: 1px solid var(--line); }
+  .result b { display: block; overflow-wrap: anywhere; }
+  .result small { color: var(--soft); font-size: .9rem; }
+  .mark { flex: none; min-width: 128px; padding: 10px 12px; border-radius: 10px; text-align: center; font-weight: 650; background: var(--tint); }
+  .result[aria-pressed=true] .mark { background: none; color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+  .lock { max-width: 340px; margin: 18vh auto 0; }
+  .lock input { width: 100%; min-height: 50px; padding: 8px 12px; margin: 6px 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
   .status { min-height: 1.5em; margin: 12px 0; text-align: center; font-weight: 600; }
 
   /* Scores */
@@ -119,6 +126,9 @@ const app = $('app');
 
 let db = { screen: 'setup', setup: { names: ['', '', '', ''], dealer: 0, decks: 1, high: 5, scoring: 'add', hook: true, nt: false, blind: true }, game: null };
 try { db = JSON.parse(localStorage.getItem(KEY)) || db; } catch (e) {}
+// Games saved by the first version stored hands won instead of made / missed.
+if (db.game?.backup && !db.game.backup.includes('"made"')) { db.game.rounds[db.game.view] = JSON.parse(db.game.backup); db.game.backup = null; }
+db.game?.rounds.forEach(x => { if (!x.made) x.made = x.bids.map((b, p) => !x.done || b === x.won[p]); });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
 
 /* ---------- Game rules ---------- */
@@ -132,9 +142,19 @@ const orderOf = g => g.nt ? 'SDCHN' : 'SDCH';
 const trumpAt = (g, i) => g.rounds[i]?.trump || orderOf(g)[i % orderOf(g).length];
 const sum = a => a.reduce((x, y) => x + (y ?? 0), 0);
 const full = a => a.every(x => x !== null);
-const points = (g, bid, won) => bid !== won ? 0 : g.scoring === 'times' ? (bid ? bid * 11 : 10) : 10 + bid;
-const totals = g => g.names.map((_, p) => sum(g.rounds.filter(r => r.done).map(r => points(g, r.bids[p], r.won[p]))));
-const newRound = g => ({ bids: g.names.map(() => null), won: g.names.map(() => null), trump: null, phase: 'bid', done: false });
+const points = (g, bid, made) => !made ? 0 : g.scoring === 'times' ? (bid ? bid * 11 : 10) : 10 + bid;
+const totals = g => g.names.map((_, p) => sum(g.rounds.filter(r => r.done).map(r => points(g, r.bids[p], r.made[p]))));
+const newRound = g => ({ bids: g.names.map(() => null), made: g.names.map(() => true), trump: null, phase: 'bid', done: false });
+// Could the hands really have gone this way? Each player who missed took any number except their bid.
+const possible = (r, cards) => {
+  let reach = new Set([0]);
+  r.bids.forEach((b, p) => {
+    const next = new Set();
+    for (const x of reach) for (let w = 0; x + w <= cards; w++) if ((w === b) === r.made[p]) next.add(x + w);
+    reach = next;
+  });
+  return reach.has(cards);
+};
 const hookBroken = (g, r, cards) => g.hook && full(r.bids) && sum(r.bids) === cards;
 
 /* ---------- Screens ---------- */
@@ -174,7 +194,7 @@ const stepper = (k, v, lo, hi) => `<div class="step">
 
 function roundView() {
   const g = db.game, i = g.view, r = g.rounds[i], cards = cardsAt(g, i), dealer = dealerAt(g, i), t = trumpAt(g, i);
-  const n = g.names.length, bidding = r.phase === 'bid', list = bidding ? r.bids : r.won;
+  const n = g.names.length, bidding = r.phase === 'bid', list = r.bids;
   const blind = isBlind(g, i), lap = lapOf(g), pos = i % lap, editing = i < g.rounds.length - 1;
   const seats = g.names.map((_, k) => (dealer + 1 + k) % n); // dealer bids last
   const tot = totals(g), total = sum(list), left = cards - total;
@@ -185,16 +205,20 @@ function roundView() {
       : left > 0 ? `Under by ${left}` : left < 0 ? `Over by ${-left}` : `Bids total ${cards}`;
     if (hookBroken(g, r, cards)) ok = false;
   } else {
-    msg = left === 0 && ok ? 'All hands counted' : left < 0 ? `${-left} too many. There are only ${cards}.` : `${left} left to give out`;
-    if (left !== 0) ok = false;
+    const missed = r.made.filter(m => !m).length;
+    ok = possible(r, cards);
+    msg = ok ? (missed ? `${missed} missed` : 'Everyone made it') : missed ? `That can't add up to ${cards}. Check who missed.` : 'Tap whoever missed';
   }
 
   const row = p => {
+    if (!bidding) return `<button class="result" data-act="toggle" data-p="${p}" aria-pressed="${!r.made[p]}" aria-label="${esc(g.names[p])}, bid ${r.bids[p]}, missed">
+      <span><b>${esc(g.names[p])}</b><small>Bid ${r.bids[p]}</small></span>
+      <span class="mark">${r.made[p] ? `✓ Made it +${points(g, r.bids[p], true)}` : '✕ Missed'}</span></button>`;
     const others = r.bids.filter((_, k) => k !== p);
-    const blocked = bidding && g.hook && p === dealer && full(others) ? cards - sum(others) : -1;
-    return `<div class="row"><div class="who"><b>${esc(g.names[p])}</b><span>${p === dealer ? 'Dealer · ' : ''}${bidding ? tot[p] + ' pts' : 'bid ' + r.bids[p]}</span></div>
+    const blocked = g.hook && p === dealer && full(others) ? cards - sum(others) : -1;
+    return `<div class="row"><div class="who"><b>${esc(g.names[p])}</b><span>${p === dealer ? 'Dealer · ' : ''}${tot[p]} pts</span></div>
       <div class="chips" role="group" aria-label="${esc(g.names[p])}">${Array.from({ length: cards + 1 }, (_, v) =>
-        `<button class="chip ${!bidding && r.bids[p] === v ? 'bid' : ''}" data-act="pick" data-p="${p}" data-v="${v}" aria-pressed="${list[p] === v}" ${v === blocked ? 'disabled title="Would make bids equal the cards"' : ''}>${v}</button>`).join('')}</div></div>`;
+        `<button class="chip" data-act="pick" data-p="${p}" data-v="${v}" aria-pressed="${list[p] === v}" ${v === blocked ? 'disabled title="Would make bids equal the cards"' : ''}>${v}</button>`).join('')}</div></div>`;
   };
 
   return `
@@ -205,8 +229,9 @@ function roundView() {
       <div class="cell"><div class="big name">${esc(g.names[dealer])}</div><div class="soft">deals</div></div>
     </div>
     <div class="track" aria-hidden="true">${Array.from({ length: lap }, (_, k) => `<span class="${k === pos ? 'now' : k < pos ? 'past' : ''}">${isBlind(g, k) ? 'B' : cardsAt(g, k)}</span>`).join('')}</div>
-    <h2>${bidding ? (blind ? 'Blind bids' : 'Bids') : 'Hands won'}</h2>
+    <h2>${bidding ? (blind ? 'Blind bids' : 'Bids') : 'Who made it?'}</h2>
     ${blind && bidding ? '<p class="soft">Everyone bids before looking at their card.</p>' : ''}
+    ${bidding ? '' : '<p class="soft">Everyone starts as made. Tap the ones who missed.</p>'}
     <div class="panel">${seats.map(row).join('')}</div>
     <p class="status" role="status">${msg}</p>
     <button class="btn main" data-act="${bidding ? 'lockBids' : 'finishRound'}" ${ok ? '' : 'disabled'}>${bidding ? 'Lock bids' : editing ? 'Save round' : 'Save and deal next'}</button>
@@ -225,10 +250,10 @@ function ranking(g) {
     .map(x => `<div class="rank"><i>${t.filter(s => s > x.s).length + 1}</i><b>${esc(x.n)}</b><strong>${x.s}</strong></div>`).join('')}</div>`;
 }
 function history(g) {
-  return `<h2>Rounds</h2><p class="soft">Tap a round to fix it. Small numbers are hands won / bid.${g.blind ? ' B is the blind round.' : ''}</p>
+  return `<h2>Rounds</h2><p class="soft">Tap a round to fix it.${g.blind ? ' B is the blind round.' : ''}</p>
     <div class="panel scroll"><table><thead><tr><th>Round</th>${g.names.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>
     ${g.rounds.map((r, i) => !r.done ? '' : `<tr><th><button class="edit" data-act="editRound" data-v="${i}" aria-label="Edit round ${i + 1}">${isBlind(g, i) ? 'B' : cardsAt(g, i)} ${suit(trumpAt(g, i))}</button></th>
-      ${r.bids.map((b, p) => { const w = r.won[p]; return `<td class="${b === w ? 'hit' : 'miss'}">${points(g, b, w)}<small>${w}/${b}</small></td>`; }).join('')}</tr>`).reverse().join('')}
+      ${r.bids.map((b, p) => { const m = r.made[p]; return `<td class="${m ? 'hit' : 'miss'}">${points(g, b, m)}<small>bid ${b}</small></td>`; }).join('')}</tr>`).reverse().join('')}
     </tbody></table></div>`;
 }
 function endView() {
@@ -260,15 +285,9 @@ const ACT = {
   setup() { db.screen = 'setup'; scrollTo(0, 0); },
   end() { db.screen = 'end'; scrollTo(0, 0); },
   keepPlaying() { db.screen = 'round'; db.game.view = db.game.rounds.length - 1; scrollTo(0, 0); },
-  pick(d) {
-    const g = db.game, r = g.rounds[g.view], list = r.phase === 'bid' ? r.bids : r.won;
-    list[+d.p] = +d.v;
-    if (r.phase === 'won' && list.filter(x => x === null).length === 1) { // the last player gets what's left
-      const rest = cardsAt(g, g.view) - sum(list);
-      if (rest >= 0) list[list.indexOf(null)] = rest;
-    }
-  },
-  lockBids() { const g = db.game; g.rounds[g.view].phase = 'won'; scrollTo(0, 0); },
+  pick(d) { const g = db.game; g.rounds[g.view].bids[+d.p] = +d.v; },
+  toggle(d) { const g = db.game, m = g.rounds[g.view].made; m[+d.p] = !m[+d.p]; },
+  lockBids() { const g = db.game; g.rounds[g.view].phase = 'result'; scrollTo(0, 0); },
   backToBids() { const g = db.game; g.rounds[g.view].phase = 'bid'; scrollTo(0, 0); },
   finishRound() {
     const g = db.game;
@@ -276,7 +295,7 @@ const ACT = {
     if (g.view === g.rounds.length - 1) g.rounds.push(newRound(g));
     g.view = g.rounds.length - 1; scrollTo(0, 0);
   },
-  editRound(d) { db.screen = 'round'; const g = db.game; g.view = +d.v; g.backup = JSON.stringify(g.rounds[g.view]); g.rounds[g.view].phase = 'won'; scrollTo(0, 0); },
+  editRound(d) { db.screen = 'round'; const g = db.game; g.view = +d.v; g.backup = JSON.stringify(g.rounds[g.view]); g.rounds[g.view].phase = 'result'; scrollTo(0, 0); },
   latest() { const g = db.game; if (g.backup) { g.rounds[g.view] = JSON.parse(g.backup); g.backup = null; } db.game.view = db.game.rounds.length - 1; scrollTo(0, 0); },
   openTrump() {
     $('trumps').innerHTML = `<h2 id="trumpTitle">Trump for this round</h2>${Object.keys(SUITS).map(t =>
@@ -306,7 +325,33 @@ app.addEventListener('change', e => {
   const k = e.target.dataset.set;
   if (k) { db.setup[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; save(); }
 });
-render();
+
+/* ---------- Password ----------
+   Keeps casual visitors out. The check runs in the browser, so don't put anything secret on this page. */
+const LOCK = { salt: 'bf4baaed46f0ab5a71b275a65af0a9f1', hash: '4e374709aa697e85ffa6b2b8916aba3518a5fb844d33c3aa58f79d3142c1a380' };
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+async function check(pw) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw.trim().toLowerCase()), 'PBKDF2', false, ['deriveBits']);
+  const salt = Uint8Array.from(LOCK.salt.match(/../g), x => parseInt(x, 16));
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000 }, k, 256)) === LOCK.hash;
+}
+let unlocked = false;
+try { unlocked = localStorage.getItem(KEY + '-unlocked') === LOCK.hash; } catch (e) {}
+if (unlocked) render();
+else {
+  app.innerHTML = `<form class="lock"><h1>Judgement scorekeeper</h1><label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password" required autofocus>
+    <button class="btn main">Open</button><p class="status" role="alert"></p></form>`;
+  app.querySelector('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const note = app.querySelector('.status'), b = app.querySelector('button');
+    b.disabled = true; note.textContent = 'Checking…';
+    const good = await check($('pw').value).catch(() => false);
+    if (!good) { b.disabled = false; note.textContent = 'Wrong password. Try again.'; $('pw').select(); return; }
+    try { localStorage.setItem(KEY + '-unlocked', LOCK.hash); } catch (e) {}
+    render();
+  });
+}
 </script>
 </body>
 </html>
