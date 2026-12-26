@@ -60,8 +60,8 @@
   .cell .name { font-size: 1.35rem; line-height: 1.15; overflow-wrap: anywhere; overflow: hidden; }
   .suit { fill: currentColor; width: 1em; height: 1em; display: inline-block; vertical-align: -.12em; }
   .red { color: var(--red); }
-  .track { display: flex; gap: 4px; margin: 12px 0 0; }
-  .track span { flex: 1; min-width: 0; text-align: center; padding: 3px 0; border-radius: 6px; font-size: .85rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .track { display: flex; gap: 4px; margin: 12px 0 0; overflow-x: auto; scrollbar-width: none; }
+  .track span { flex: 1 0 26px; text-align: center; padding: 3px 0; border-radius: 6px; font-size: .85rem; color: var(--soft); font-variant-numeric: tabular-nums; }
   .track .past { background: var(--tint); }
   .track .now { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 
@@ -140,7 +140,7 @@ const hookBroken = (g, r, cards) => g.hook && full(r.bids) && sum(r.bids) === ca
 /* ---------- Screens ---------- */
 function setupView() {
   const s = db.setup, max = maxCards(s);
-  s.high = Math.min(s.high, max);
+  if (s.auto !== false) s.high = max; // follows players and decks unless changed by hand
   return `
     <h1>Judgement scorekeeper</h1>
     <p class="soft">Enter players in seating order, the way the deal passes.</p>
@@ -155,7 +155,7 @@ function setupView() {
     <h2>Game</h2>
     <div class="panel">
       <div class="setting"><span>Decks</span>${stepper('decks', s.decks, 1, 4)}</div>
-      <div class="setting"><div>Most cards each<div class="soft">${s.names.length} players can hold up to ${max}</div></div>${stepper('high', s.high, 1, max)}</div>
+      <div class="setting"><div>Start with<div class="soft">${52 * s.decks} cards ÷ ${s.names.length} players = ${max} each</div></div>${stepper('high', s.high, 1, max)}</div>
       <label class="setting"><div>Points for making a bid<div class="soft">A bid of 0 scores 10. A miss scores 0.</div></div><select data-set="scoring">
         <option value="add" ${s.scoring === 'add' ? 'selected' : ''}>10 + bid</option>
         <option value="times" ${s.scoring === 'times' ? 'selected' : ''}>11 × bid</option>
@@ -242,15 +242,15 @@ function endView() {
 
 /* ---------- Actions ---------- */
 const ACT = {
-  addPlayer() { db.setup.names.push(''); },
+  addPlayer() { db.setup.names.push(''); db.setup.auto = true; },
   removePlayer(d) {
     const s = db.setup, i = +d.v;
-    s.names.splice(i, 1);
+    s.names.splice(i, 1); s.auto = true;
     if (i < s.dealer) s.dealer--;
     s.dealer = Math.min(s.dealer, s.names.length - 1);
   },
   firstDealer(d) { db.setup.dealer = +d.v; },
-  step(d) { db.setup[d.k] += +d.v; },
+  step(d) { const s = db.setup; s[d.k] += +d.v; s.auto = d.k === 'decks' || s.high === maxCards(s); },
   start() {
     const s = db.setup;
     const g = { ...s, names: s.names.map((n, i) => n.trim() || `Player ${i + 1}`), rounds: [], view: 0 };
@@ -289,6 +289,8 @@ const ACT = {
 function render() {
   const f = document.activeElement?.dataset, key = f && f.act ? `[data-act="${f.act}"]${f.p ? `[data-p="${f.p}"]` : ''}${f.v ? `[data-v="${f.v}"]` : ''}` : null;
   app.innerHTML = db.screen === 'setup' || !db.game ? setupView() : db.screen === 'end' ? endView() : roundView();
+  const tr = app.querySelector('.track'), now = tr?.querySelector('.now');
+  if (now) tr.scrollLeft = now.offsetLeft - tr.offsetLeft - tr.clientWidth / 2 + now.offsetWidth / 2;
   if (key) app.querySelector(key)?.focus({ preventScroll: true });
   save();
 }
