@@ -67,6 +67,7 @@
   .item > .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .name { font-weight: 600; }
   .action { color: var(--accent); font-weight: 550; }
+  .links { margin-top: 26px; } .links a { text-decoration: none; }
   .action svg { font-size: 1.35rem; }
   .badge { flex: none; display: inline-grid; place-items: center; width: var(--s, 34px); height: var(--s, 34px); border-radius: 50%; color: #fff;
     font: 700 calc(var(--s, 34px) * .45)/1 var(--round); background: linear-gradient(rgb(255 255 255 / .2), rgb(255 255 255 / 0)) var(--c); }
@@ -297,6 +298,7 @@ function setupView() {
       ${toggle('nt', 'No-trump round', 'Comes after hearts')}
     </div>
     <p class="foot">Making a bid of 0 scores 10. A miss scores 0.</p>
+    <div class="panel links"><a class="item action" href="/judgement/support/">Help and contact</a><a class="item action" href="/judgement/privacy/">Privacy policy</a></div>
     ${dock('', 'newGame', 'Start game')}`;
 }
 const stepper = (k, v, lo, hi) => `<div class="step"><b class="num">${v}</b><div>
