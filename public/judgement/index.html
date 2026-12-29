@@ -315,7 +315,7 @@ function setupView() {
     <h2>Players</h2>
     <div class="panel">
       <div class="seats">${s.names.map((n, i) => playerRow(n, i, i, s.names.length <= 2)).join('')}</div>
-      ${s.names.length < 12 ? `<button class="item action" data-act="addPlayer">${ICON.add} Add player</button>` : ''}
+      ${s.names.length < 20 ? `<button class="item action" data-act="addPlayer">${ICON.add} Add player</button>` : ''}
     </div>
     <p class="foot">Seat players in the order the deal passes. Drag to reorder.</p>
     <h2>Cards</h2>
@@ -346,10 +346,10 @@ function playersView() {
   return `${bar('Players', barButton('left', 'cancelPlayers', 'Cancel'))}
     <div class="panel">
       <div class="seats">${seats.map((x, i) => playerRow(x.name, i, x.p ?? next++, seats.length <= 2)).join('')}</div>
-      ${seats.length < 12 ? `<button class="item action" data-act="addPlayer">${ICON.add} Add player</button>` : ''}
+      ${seats.length < 20 ? `<button class="item action" data-act="addPlayer">${ICON.add} Add player</button>` : ''}
     </div>
     <p class="foot">Drag to change seats, tap × to sit someone out. New players start at 0 points.${most < g.high ? ` With ${seats.length} players, rounds stop at ${most} cards.` : ''}</p>
-    ${away.length ? `<h2>Sitting out</h2><div class="panel">${away.map((x, i) => `<button class="item action" data-act="bringBack" data-v="${i}" ${seats.length >= 12 ? 'disabled' : ''}>${ICON.add} Bring back ${esc(x.name)}</button>`).join('')}</div>` : ''}
+    ${away.length ? `<h2>Sitting out</h2><div class="panel">${away.map((x, i) => `<button class="item action" data-act="bringBack" data-v="${i}" ${seats.length >= 20 ? 'disabled' : ''}>${ICON.add} Bring back ${esc(x.name)}</button>`).join('')}</div>` : ''}
     ${dock('', 'savePlayers', 'Save players')}`;
 }
 
